@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ incident.title }} | Statusboard{% endblock %}
+{% block og_title %}{{ incident.title }} | Statusboard{% endblock %}
+{% block meta_description %}Status: {{ incident.get_status_display }}. Impact: {{ incident.get_impact_display }}.{% endblock %}
+{% block og_description %}Status: {{ incident.get_status_display }}. Impact: {{ incident.get_impact_display }}.{% endblock %}
+
+{% block content %}
+<p class="back-link"><a href="{% url 'status-page' %}">&larr; Back to all services</a></p>
+
+<article class="card incident-detail">
+  <header class="incident-header">
+    <div>
+      <span class="badge badge--{{ incident.status }}">{{ incident.get_status_display }}</span>
+      <span class="badge badge--impact-{{ incident.impact }}">{{ incident.get_impact_display }} impact</span>
+    </div>
+    <time class="timestamp" datetime="{{ incident.started_at|date:'c' }}">
+      Started {{ incident.started_at|date:"M j, Y H:i" }} UTC
+    </time>
+  </header>
+
+  <h1 class="detail-title">{{ incident.title }}</h1>
+
+  {% if incident.resolved_at %}
+  <p class="resolved-meta">
+    Resolved on <time datetime="{{ incident.resolved_at|date:'c' }}">{{ incident.resolved_at|date:"M j, Y H:i" }} UTC</time>
+  </p>
+  {% endif %}
+
+  {% if incident.services.all %}
+  <div class="affected-block">
+    <span class="affected-label">Affected services:</span>
+    <ul class="tag-list">
+      {% for service in incident.services.all %}
+      <li class="tag">{{ service.name }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <h2 class="timeline-heading">Timeline</h2>
+  {% if incident.updates.all %}
+  <ol class="timeline">
+    {% for update in incident.updates.all %}
+    <li class="timeline-item">
+      <div class="timeline-meta">
+        <strong>{{ update.get_status_display }}</strong>
+        <time datetime="{{ update.created_at|date:'c' }}">
+          {{ update.created_at|date:"M j, Y H:i" }} UTC
+        </time>
+      </div>
+      <p>{{ update.message }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-note">No timeline updates posted yet.</p>
+  {% endif %}
+</article>
+{% endblock %}

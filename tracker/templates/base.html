@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Statusboard{% endblock %}</title>
+    <meta
+      name="description"
+      content="{% block meta_description %}Real-time service status and incident history.{% endblock %}"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="{% block og_title %}Statusboard{% endblock %}" />
+    <meta
+      property="og:description"
+      content="{% block og_description %}Real-time service status and incident history.{% endblock %}"
+    />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="Statusboard Incident Feed"
+      href="{% url 'incident-feed' %}"
+    />
+    <link rel="stylesheet" href="{% static 'tracker/styles.css' %}" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="{% url 'status-page' %}">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Statusboard</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="{% url 'status-page' %}">Status</a>
+          <a href="{% url 'incident-feed' %}">Atom Feed</a>
+          <a href="{% url 'api-docs' %}">API Docs</a>
+          <a href="{% url 'openapi-schema' %}">OpenAPI</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Powered by Django on Unkey</span>
+        <div class="footer-links">
+          <a href="{% url 'healthz' %}">Health</a>
+          <a href="{% url 'api-docs' %}">API v1</a>
+          <a href="/admin/">Admin</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

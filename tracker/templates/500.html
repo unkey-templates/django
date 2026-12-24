@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error | Statusboard{% endblock %}
+
+{% block content %}
+<section class="card error-page">
+  <h1>500: Something went wrong</h1>
+  <p>An unexpected server error occurred. Please try again in a moment.</p>
+  <p><a class="button" href="{% url 'status-page' %}">Return to Statusboard</a></p>
+</section>
+{% endblock %}

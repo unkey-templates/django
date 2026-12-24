@@ -1,0 +1,18 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django local artifacts
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+*.log
+
+# Environment
+.env
+.env.local
