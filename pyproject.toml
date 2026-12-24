@@ -5,6 +5,7 @@ description = "Public Status & Incident Tracker (Statusboard) built with Django 
 license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "certifi==2026.11.20",
     "dj-database-url==3.2.0",
     "django==5.2.20",
     "djangorestframework==3.18.3",

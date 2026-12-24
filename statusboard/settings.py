@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import certifi
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -96,14 +97,18 @@ if _db_url:
         _db_config["DISABLE_SERVER_SIDE_CURSORS"] = True
         # PlanetScale Postgres URLs use sslmode=verify-full. Without sslrootcert,
         # libpq looks for ~/.postgresql/root.crt, which container images do not
-        # ship. "system" verifies the server certificate against the system CA
-        # store instead, and keeps full verification on.
+        # ship. sslrootcert=system is also unusable here: psycopg-binary's
+        # bundled OpenSSL looks for /usr/lib/psycopg-openssl/cert.pem, which
+        # the image does not contain. certifi's CA bundle exists at runtime,
+        # includes ISRG Root X1 and X2, and keeps certificate verification on.
         _db_options = _db_config.setdefault("OPTIONS", {})
         if isinstance(_db_options, dict) and _db_options.get("sslmode") in {
             "verify-full",
             "verify-ca",
         }:
-            _db_options.setdefault("sslrootcert", "system")
+            _sslrootcert = _db_options.get("sslrootcert")
+            if not _sslrootcert or _sslrootcert == "system":
+                _db_options["sslrootcert"] = certifi.where()
     DATABASES: dict[str, Any] = {"default": _db_config}
 else:
     DATABASES = {
