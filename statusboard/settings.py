@@ -94,6 +94,16 @@ if _db_url:
     if _db_config.get("ENGINE") == "django.db.backends.postgresql":
         # Required for PgBouncer transaction pooling (PlanetScale Postgres port 6432)
         _db_config["DISABLE_SERVER_SIDE_CURSORS"] = True
+        # PlanetScale Postgres URLs use sslmode=verify-full. Without sslrootcert,
+        # libpq looks for ~/.postgresql/root.crt, which container images do not
+        # ship. "system" verifies the server certificate against the system CA
+        # store instead, and keeps full verification on.
+        _db_options = _db_config.setdefault("OPTIONS", {})
+        if isinstance(_db_options, dict) and _db_options.get("sslmode") in {
+            "verify-full",
+            "verify-ca",
+        }:
+            _db_options.setdefault("sslrootcert", "system")
     DATABASES: dict[str, Any] = {"default": _db_config}
 else:
     DATABASES = {
