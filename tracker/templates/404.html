@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Page Not Found | Statusboard{% endblock %}
+{% block title %}Page not found | Statusboard{% endblock %}
 
 {% block content %}
 <section class="card error-page">
-  <h1>404: Page not found</h1>
-  <p>The incident or page you requested does not exist.</p>
-  <p><a class="button" href="{% url 'status-page' %}">Return to Statusboard</a></p>
+  <h1>Page not found</h1>
+  <p>This page or incident does not exist, or it has been removed.</p>
+  <p><a class="button" href="{% url 'status-page' %}">View current status</a></p>
 </section>
 {% endblock %}

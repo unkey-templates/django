@@ -1,62 +1,55 @@
 {% extends "base.html" %}
 
-{% block title %}Statusboard | {{ overall_label }}{% endblock %}
-{% block og_title %}Statusboard | {{ overall_label }}{% endblock %}
-{% block meta_description %}Current status: {{ overall_label }}. Monitor services and incident updates.{% endblock %}
-{% block og_description %}Current status: {{ overall_label }}. Monitor services and incident updates.{% endblock %}
+{% block title %}{{ overall_label }} | Statusboard{% endblock %}
+{% block og_title %}{{ overall_label }} | Statusboard{% endblock %}
+{% block meta_description %}{{ overall_label }}. Live service status and incident history.{% endblock %}
+{% block og_description %}{{ overall_label }}. Live service status and incident history.{% endblock %}
 
 {% block content %}
-<section class="banner banner--{{ overall_code }}" aria-live="polite">
+<section class="banner banner--{{ overall_code }}">
   <div class="banner-status">
+    {% if service_history %}
     <span class="status-dot status-dot--{{ overall_code }}" aria-hidden="true"></span>
+    {% endif %}
     <h1>{{ overall_label }}</h1>
   </div>
-  <p class="banner-meta">
-    Monitoring {{ services|length }} service{{ services|length|pluralize }}.
-    Subscribe via <a href="{% url 'incident-feed' %}">Atom feed</a> or query <a href="{% url 'api-docs' %}">API v1</a>.
-  </p>
+  <time class="banner-meta" datetime="{{ checked_at|date:'c' }}">
+    As of {{ checked_at|date:"M j, Y H:i" }} UTC
+  </time>
 </section>
 
 {% if active_incidents %}
 <section class="section" aria-labelledby="active-incidents-heading">
-  <h2 id="active-incidents-heading" class="section-title">Active Incidents</h2>
+  <h2 id="active-incidents-heading" class="section-title">Active incidents</h2>
   <div class="incident-list">
     {% for incident in active_incidents %}
     <article class="card incident-card incident-card--{{ incident.impact }}">
       <header class="incident-header">
-        <div>
+        <h3 class="incident-title">
+          <a href="{{ incident.get_absolute_url }}">{{ incident.title }}</a>
+        </h3>
+        <div class="badges">
           <span class="badge badge--{{ incident.status }}">{{ incident.get_status_display }}</span>
+          {% if incident.impact != "none" %}
           <span class="badge badge--impact-{{ incident.impact }}">{{ incident.get_impact_display }} impact</span>
+          {% endif %}
         </div>
-        <time class="timestamp" datetime="{{ incident.started_at|date:'c' }}">
-          Started {{ incident.started_at|date:"M j, Y H:i" }} UTC
-        </time>
       </header>
-      <h3 class="incident-title">
-        <a href="{{ incident.get_absolute_url }}">{{ incident.title }}</a>
-      </h3>
-      {% if incident.services.all %}
-      <ul class="tag-list" aria-label="Affected services">
-        {% for service in incident.services.all %}
-        <li class="tag">{{ service.name }}</li>
-        {% endfor %}
-      </ul>
+      {% with latest=incident.updates.first %}
+      {% if latest %}
+      <p class="incident-message">{{ latest.message }}</p>
       {% endif %}
-      {% if incident.updates.all %}
-      <ol class="timeline">
-        {% for update in incident.updates.all %}
-        <li class="timeline-item">
-          <div class="timeline-meta">
-            <strong>{{ update.get_status_display }}</strong>
-            <time datetime="{{ update.created_at|date:'c' }}">
-              {{ update.created_at|date:"M j, Y H:i" }} UTC
-            </time>
-          </div>
-          <p>{{ update.message }}</p>
-        </li>
-        {% endfor %}
-      </ol>
-      {% endif %}
+      <p class="incident-meta">
+        {% if incident.services.all %}
+        <span>Affects {% for service in incident.services.all %}{{ service.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        {% endif %}
+        <span>Started <time datetime="{{ incident.started_at|date:'c' }}">{{ incident.started_at|date:"M j, H:i" }} UTC</time></span>
+        {% if latest %}
+        <span>Updated <time datetime="{{ latest.created_at|date:'c' }}">{{ latest.created_at|date:"M j, H:i" }} UTC</time></span>
+        {% endif %}
+        <a href="{{ incident.get_absolute_url }}" aria-label="View timeline for {{ incident.title }}">View timeline</a>
+      </p>
+      {% endwith %}
     </article>
     {% endfor %}
   </div>
@@ -64,55 +57,82 @@
 {% endif %}
 
 <section class="section" aria-labelledby="services-heading">
-  <h2 id="services-heading" class="section-title">Services</h2>
-  {% if services %}
+  <div class="section-head">
+    <h2 id="services-heading" class="section-title">Services</h2>
+    {% if service_history %}
+    <ul class="legend" aria-label="Incident impact colors">
+      <li><span class="swatch swatch--none"></span>No incidents</li>
+      <li><span class="swatch swatch--minor"></span>Minor</li>
+      <li><span class="swatch swatch--major"></span>Major</li>
+      <li><span class="swatch swatch--critical"></span>Critical</li>
+    </ul>
+    {% endif %}
+  </div>
+  {% if service_history %}
   <div class="service-grid">
-    {% for service in services %}
-    <div class="card service-card">
+    {% for entry in service_history %}
+    <article class="card service-card">
       <div class="service-header">
-        <h3>{{ service.name }}</h3>
-        <span class="pill pill--{{ service.status }}">{{ service.get_status_display }}</span>
+        <h3>{{ entry.service.name }}</h3>
+        <span class="service-status service-status--{{ entry.service.status }}">
+          <span class="status-dot status-dot--{{ entry.service.status }}" aria-hidden="true"></span>
+          {{ entry.service.get_status_display }}
+        </span>
       </div>
-      {% if service.description %}
-      <p class="service-description">{{ service.description }}</p>
+      {% if entry.service.description %}
+      <p class="service-description">{{ entry.service.description }}</p>
       {% endif %}
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="card empty-state">
-    <p>No services configured yet. Run <code>python manage.py seed</code> or add services in Admin.</p>
-  </div>
-  {% endif %}
-</section>
-
-<section class="section" aria-labelledby="resolved-incidents-heading">
-  <h2 id="resolved-incidents-heading" class="section-title">Recent Incident History</h2>
-  {% if resolved_incidents %}
-  <div class="incident-list">
-    {% for incident in resolved_incidents %}
-    <article class="card incident-card">
-      <header class="incident-header">
-        <div>
-          <span class="badge badge--{{ incident.status }}">{{ incident.get_status_display }}</span>
-          <span class="badge badge--impact-{{ incident.impact }}">{{ incident.get_impact_display }} impact</span>
-        </div>
-        <time class="timestamp" datetime="{{ incident.started_at|date:'c' }}">
-          {{ incident.started_at|date:"M j, Y H:i" }} UTC
-        </time>
-      </header>
-      <h3 class="incident-title">
-        <a href="{{ incident.get_absolute_url }}">{{ incident.title }}</a>
-      </h3>
-      {% if incident.updates.all %}
-      <p class="incident-excerpt">{{ incident.updates.first.message }}</p>
-      {% endif %}
+      <div class="history" role="img" aria-label="{{ entry.incident_count }} incident{{ entry.incident_count|pluralize }} in the last {{ history_days }} days">
+        {% for day in entry.days %}<span class="history-day history-day--{{ day.impact }}" title="{{ day.date|date:'M j, Y' }}: {{ day.label }}"></span>{% endfor %}
+      </div>
+      <div class="history-caption" aria-hidden="true">
+        <span>{{ history_days }} days ago</span>
+        <span>{% if entry.incident_count %}{{ entry.incident_count }} incident{{ entry.incident_count|pluralize }}{% else %}No incidents{% endif %}</span>
+        <span>Today</span>
+      </div>
     </article>
     {% endfor %}
   </div>
   {% else %}
   <div class="card empty-state">
-    <p>No resolved incidents recorded yet.</p>
+    <p>No services are listed yet. Check back soon.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section" aria-labelledby="resolved-incidents-heading">
+  <h2 id="resolved-incidents-heading" class="section-title">Past incidents</h2>
+  {% if resolved_incidents %}
+  <div class="card history-list">
+    {% for incident in resolved_incidents %}
+    <article class="history-item">
+      <time class="history-date" datetime="{{ incident.started_at|date:'c' }}">{{ incident.started_at|date:"M j, Y" }}</time>
+      <div class="history-body">
+        <header class="incident-header">
+          <h3 class="incident-title">
+            <a href="{{ incident.get_absolute_url }}">{{ incident.title }}</a>
+          </h3>
+          <div class="badges">
+          {% if incident.impact != "none" %}
+          <span class="badge badge--impact-{{ incident.impact }}">{{ incident.get_impact_display }} impact</span>
+          {% endif %}
+          </div>
+        </header>
+        {% with latest=incident.updates.first %}
+        {% if latest %}
+        <p class="incident-message">{{ latest.message }}</p>
+        {% endif %}
+        {% endwith %}
+        {% if incident.resolved_at and incident.resolved_at > incident.started_at %}
+        <p class="incident-meta"><span class="resolved-meta">Resolved in {{ incident.started_at|timesince:incident.resolved_at }}</span></p>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state">
+    <p>No past incidents.</p>
   </div>
   {% endif %}
 </section>

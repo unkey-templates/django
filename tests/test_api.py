@@ -172,3 +172,26 @@ def test_authenticated_incident_and_timeline_update_flow(
     assert refreshed["status"] == "resolved"
     assert refreshed["resolved_at"] is not None
     assert len(refreshed["updates"]) == 2
+
+
+@pytest.mark.django_db
+def test_patching_incident_status_keeps_resolved_at_consistent(
+    client: Client,
+    sample_incident: Incident,
+    write_auth_headers: dict[str, str],
+) -> None:
+    def patch_status(value: str) -> dict[str, Any]:
+        res = client.patch(
+            f"/v1/incidents/{sample_incident.slug}",
+            data=json.dumps({"status": value}),
+            content_type="application/json",
+            headers=write_auth_headers,
+        )
+        assert res.status_code == 200
+        body: dict[str, Any] = res.json()
+        return body
+
+    resolved_at = patch_status("resolved")["resolved_at"]
+    assert resolved_at is not None
+    assert patch_status("resolved")["resolved_at"] == resolved_at
+    assert patch_status("investigating")["resolved_at"] is None

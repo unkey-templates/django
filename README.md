@@ -4,9 +4,9 @@ A fork-ready Django 5 and Python 3.13 web application and versioned JSON API for
 
 On Unkey, the gateway verifies Unkey API keys on write routes under `/v1/` and forwards the caller in `X-Unkey-Principal`. Public reads (`/`, `/incidents/<slug>/`, `/feed.xml`, and `GET /v1/...`) stay open. This app does not store API keys.
 
-{/* Live demo URL and screenshot will be added once unkey-templates/django is deployed. */}
+**Live demo:** [django.unkeytemplates.com](https://django.unkeytemplates.com) ([API reference](https://django.unkeytemplates.com/docs), [Atom feed](https://django.unkeytemplates.com/feed.xml))
 
-- `GET /` renders the public status page with an overall status banner, service cards, active incident timelines, and recent resolved history
+- `GET /` renders the public status page with an overall status banner, active incidents, 90 days of incident history per service, and past incidents
 - `GET /incidents/<slug>/` renders a dedicated incident timeline page with Open Graph meta tags
 - `GET /feed.xml` serves an Atom 1.0 syndication feed of recent incidents
 - `GET /admin/` provides Django Admin with inline `IncidentUpdate` editing on `Incident`
@@ -40,19 +40,19 @@ List responses return `{ "data": [], "pagination": { "page": 1, "limit": 20, "to
 
 GET routes under `/v1/` are public. POST, PATCH, and DELETE routes require `X-Unkey-Principal` with the `status.write` permission. Missing or malformed headers return 401. Keys without `status.write` return 403. Validation errors return 422. Missing resources return 404. Every API error uses `application/problem+json` with `type`, `title`, `status`, `detail`, `instance`, `requestId`, and `errors`. All `/v1/` responses carry `Cache-Control: no-store`.
 
-`uv run python manage.py seed` inserts four sample services, one active incident, and one resolved incident with timeline updates. It is idempotent and safe to run again. It does not create API keys.
+`uv run python manage.py seed` loads six sample services, one active incident, and three resolved incidents with timeline updates. Running it again creates no duplicates: it resets the sample records, matched by slug, to their original content with current timestamps, including any edits or updates you made to them. Records with other slugs are left alone. It does not create API keys.
 
 ## Deploy to Unkey
 
 Unkey is a compute platform for web apps, APIs, servers, and more. You need an Unkey workspace with a Compute plan. Unkey detects Python and `uv` from `pyproject.toml`, `uv.lock`, and `.python-version`, builds automatically with Railpack, and starts the app from `Procfile`. There is no Dockerfile.
 
-`Procfile` runs `collectstatic --noinput` and boots `gunicorn statusboard.wsgi:application` bound to `0.0.0.0` and `PORT` (default `8000` locally; Unkey sets `PORT` in production). It intentionally does not run `manage.py migrate` on boot because PlanetScale Postgres deployment credentials cannot run DDL.
+`Procfile` runs `collectstatic --noinput` and starts `gunicorn statusboard.wsgi:application` bound to `0.0.0.0` and `PORT` (default `8000` locally; Unkey sets `PORT` in production). It intentionally does not run `manage.py migrate` on boot because PlanetScale Postgres deployment credentials cannot run DDL.
 
 Follow these steps in order:
 
 1. [Fork this repository](https://github.com/unkey-templates/django/fork). In the [Unkey dashboard](https://app.unkey.com), open **Projects** > **Create project**, pick **GitHub repository**, pick your fork, keep the build on Automatic, and choose **Deploy**.
 2. In **App settings** > **Environments**, set **Health check path** to `/healthz` on production and preview. In **App settings** > **Advanced**, set the OpenAPI spec path to `/openapi.json`.
-3. Add a `SECRET_KEY` environment variable (a long random string) on production and preview. Set `ALLOWED_HOSTS` to `*` (or your `unkey.app` domain) and `CSRF_TRUSTED_ORIGINS` to `https://*.unkey.app`.
+3. Add a `SECRET_KEY` environment variable (a long random string) on production and preview. Set `ALLOWED_HOSTS` to `*` (or your `unkey.app` domain) and `CSRF_TRUSTED_ORIGINS` to `https://*.unkey.app`. If you use a custom domain, add its `https://` origin to `CSRF_TRUSTED_ORIGINS`, separated by a comma.
 4. Connect PlanetScale Postgres (below).
 5. Run the migrations and seed data (below).
 6. Add Key Auth on write routes under `/v1/` (below).
@@ -77,7 +77,7 @@ uv run python manage.py migrate --noinput
 uv run python manage.py seed
 ```
 
-Run migrations against your preview branch too. To create a Django Admin user against your database, run `uv run python manage.py createsuperuser`.
+`seed` is optional and fills the status page with sample data. Without it, the page stays empty until you add services in Django Admin or through the API. Run migrations against your preview branch too. To create a Django Admin user against your database, run `uv run python manage.py createsuperuser`.
 
 ### Deploy from the terminal
 
@@ -147,6 +147,7 @@ statusboard/
   wsgi.py            # Gunicorn WSGI entry point
   logging.py         # Single-line JSON stdout log formatter
 tracker/
+  history.py         # Daily incident history per service for the status page
   models.py          # Service, Incident, IncidentUpdate, overall status computation
   admin.py           # ModelAdmin with inline IncidentUpdate editing
   auth.py            # X-Unkey-Principal v1 parser and status.write permission check
@@ -169,11 +170,14 @@ You need Python 3.13 (see `.python-version`) and [`uv`](https://docs.astral.sh/u
 
 ```bash
 cp .env.example .env
+export UV_ENV_FILE=.env
 uv sync --locked
 uv run python manage.py migrate
 uv run python manage.py seed
 uv run python manage.py runserver
 ```
+
+`UV_ENV_FILE` makes `uv run` load `.env` in the current shell. `.env.example` sets `DEBUG=true`, which `runserver` needs to serve the CSS without `collectstatic`. Unset `UV_ENV_FILE` before you run commands against a hosted database.
 
 Open `http://127.0.0.1:8000/` for the status page, `http://127.0.0.1:8000/docs` for the Scalar API reference, and `http://127.0.0.1:8000/feed.xml` for the Atom feed.
 

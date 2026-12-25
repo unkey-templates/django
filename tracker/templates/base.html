@@ -21,20 +21,26 @@
       title="Statusboard Incident Feed"
       href="{% url 'incident-feed' %}"
     />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f172a'/%3E%3Cpath d='M5 13h3l2.5-6 3.5 10 2-4h3' fill='none' stroke='%2334d399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="{% static 'tracker/styles.css' %}" />
   </head>
   <body>
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="{% url 'status-page' %}">
-          <span class="brand-dot" aria-hidden="true"></span>
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <rect width="24" height="24" rx="6" />
+            <path d="M5 13h3l2.5-6 3.5 10 2-4h3" />
+          </svg>
           <span>Statusboard</span>
         </a>
         <nav class="site-nav" aria-label="Primary">
           <a href="{% url 'status-page' %}">Status</a>
-          <a href="{% url 'incident-feed' %}">Atom Feed</a>
-          <a href="{% url 'api-docs' %}">API Docs</a>
-          <a href="{% url 'openapi-schema' %}">OpenAPI</a>
+          <a href="{% url 'api-docs' %}">API</a>
+          <a class="nav-button" href="{% url 'incident-feed' %}">Subscribe</a>
         </nav>
       </div>
     </header>
@@ -45,11 +51,10 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>Powered by Django on Unkey</span>
+        <span>All times are in UTC</span>
         <div class="footer-links">
-          <a href="{% url 'healthz' %}">Health</a>
-          <a href="{% url 'api-docs' %}">API v1</a>
-          <a href="/admin/">Admin</a>
+          <a href="{% url 'incident-feed' %}">Atom feed</a>
+          <a href="{% url 'api-docs' %}">API reference</a>
         </div>
       </div>
     </footer>

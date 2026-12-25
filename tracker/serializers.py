@@ -156,8 +156,12 @@ class IncidentWriteSerializer(_IncidentSerializerBase):
                     )
 
         new_status = attrs.get("status")
-        if new_status == IncidentStatus.RESOLVED and not attrs.get("resolved_at"):
-            attrs["resolved_at"] = timezone.now()
+        if new_status == IncidentStatus.RESOLVED:
+            if not attrs.get("resolved_at"):
+                previous = self.instance.resolved_at if self.instance is not None else None
+                attrs["resolved_at"] = previous or timezone.now()
+        elif new_status is not None:
+            attrs["resolved_at"] = None
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> Incident:

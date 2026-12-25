@@ -2,17 +2,19 @@
 
 {% block title %}{{ incident.title }} | Statusboard{% endblock %}
 {% block og_title %}{{ incident.title }} | Statusboard{% endblock %}
-{% block meta_description %}Status: {{ incident.get_status_display }}. Impact: {{ incident.get_impact_display }}.{% endblock %}
-{% block og_description %}Status: {{ incident.get_status_display }}. Impact: {{ incident.get_impact_display }}.{% endblock %}
+{% block meta_description %}{{ incident.get_status_display }}: {{ incident.title }}. Follow the incident timeline on Statusboard.{% endblock %}
+{% block og_description %}{{ incident.get_status_display }}: {{ incident.title }}. Follow the incident timeline on Statusboard.{% endblock %}
 
 {% block content %}
-<p class="back-link"><a href="{% url 'status-page' %}">&larr; Back to all services</a></p>
+<p class="back-link"><a href="{% url 'status-page' %}">&larr; Current status</a></p>
 
 <article class="card incident-detail">
   <header class="incident-header">
-    <div>
+    <div class="badges">
       <span class="badge badge--{{ incident.status }}">{{ incident.get_status_display }}</span>
+      {% if incident.impact != "none" %}
       <span class="badge badge--impact-{{ incident.impact }}">{{ incident.get_impact_display }} impact</span>
+      {% endif %}
     </div>
     <time class="timestamp" datetime="{{ incident.started_at|date:'c' }}">
       Started {{ incident.started_at|date:"M j, Y H:i" }} UTC
@@ -21,7 +23,7 @@
 
   <h1 class="detail-title">{{ incident.title }}</h1>
 
-  {% if incident.resolved_at %}
+  {% if incident.is_resolved and incident.resolved_at %}
   <p class="resolved-meta">
     Resolved on <time datetime="{{ incident.resolved_at|date:'c' }}">{{ incident.resolved_at|date:"M j, Y H:i" }} UTC</time>
   </p>
@@ -29,7 +31,7 @@
 
   {% if incident.services.all %}
   <div class="affected-block">
-    <span class="affected-label">Affected services:</span>
+    <span class="affected-label">Affected services</span>
     <ul class="tag-list">
       {% for service in incident.services.all %}
       <li class="tag">{{ service.name }}</li>
@@ -42,7 +44,7 @@
   {% if incident.updates.all %}
   <ol class="timeline">
     {% for update in incident.updates.all %}
-    <li class="timeline-item">
+    <li class="timeline-item timeline-item--{{ update.status }}">
       <div class="timeline-meta">
         <strong>{{ update.get_status_display }}</strong>
         <time datetime="{{ update.created_at|date:'c' }}">
@@ -54,7 +56,7 @@
     {% endfor %}
   </ol>
   {% else %}
-  <p class="empty-note">No timeline updates posted yet.</p>
+  <p class="empty-note">No updates have been posted yet.</p>
   {% endif %}
 </article>
 {% endblock %}

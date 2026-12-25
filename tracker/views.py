@@ -8,14 +8,21 @@ from django.conf import settings
 from django.db import DatabaseError, connection
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
+from tracker.history import HISTORY_DAYS, build_service_history
 from tracker.models import Incident, IncidentStatus, Service, compute_overall_status
 
 
 def status_page(request: HttpRequest) -> HttpResponse:
     """Public status page showing overall health, services, active and resolved incidents."""
+    now = timezone.now()
     services = list(Service.objects.all())
     overall_code, overall_label = compute_overall_status(services)
+
+    if not services:
+        # Without services there is nothing to report as operational.
+        overall_code, overall_label = "unknown", "Service Status"
 
     active_incidents = list(
         Incident.objects.exclude(status=IncidentStatus.RESOLVED)
@@ -34,7 +41,9 @@ def status_page(request: HttpRequest) -> HttpResponse:
         {
             "overall_code": overall_code,
             "overall_label": overall_label,
-            "services": services,
+            "service_history": build_service_history(services, now),
+            "history_days": HISTORY_DAYS,
+            "checked_at": now,
             "active_incidents": active_incidents,
             "resolved_incidents": resolved_incidents,
         },
